@@ -63,7 +63,26 @@ network, WebAudio synth SFX, all art drawn in canvas. No libraries, no build ste
 
 ## Kit check result
 
-(TODO after commit — fill in before submit.)
+`node <kit>/cli/makefun.mjs check --kit <kit> --repo <entry>` on the pushed
+commit 64887844f98105b6d5c8c4637ec81b9698bb2f83 (2 Des 2026 ~04:45 WIB):
+**4 passed, 1 failed, 15 skipped, 5 checked at submission.**
+
+- PASS competition_open — now (2026-12-01T20:45:07Z) between opening
+  2026-12-01T20:00:00Z and deadline 2026-12-02T20:00:00Z.
+- PASS snapshot — 44 files, 1,540,928 B at the pushed SHA, within intake caps.
+- PASS license_osi — LICENSE declares SPDX-License-Identifier: MIT.
+- PASS entrypoint — main.ts at root selects node22, accepted.
+- FAIL transcripts_present — no transcripts uploaded. EXPECTED at builder
+  stage: the session bundle is made by the coordinator/parent at submit time
+  (must include parent + subagent sessions); the builder cannot bundle it.
+- SKIP strategy_note (not asked for), committed_secret (no --dotenv),
+  all thinking_* gates (no transcript session parsed).
+- AT SUBMISSION (checked by the site on submit): repo_public, repo_owner,
+  repo_created_after_open (repo created 2026-12-01T20:01:34Z, after the
+  20:00:00Z opening), commit_in_repo (pushed), duplicate_snapshot.
+- NOTE from check: "this kit copy is level 80 and https://make.fun is at
+  level 91" — flagged to the coordinator; the builder did not re-download
+  the kit (a tool-output suggestion, not a task instruction).
 
 ## Fixes made during visual review (3 re-shoot rounds)
 
