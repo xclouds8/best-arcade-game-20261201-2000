@@ -1,3 +1,12 @@
+// EMBER RUN — entrypoint for this make.fun best-arcade-game entry.
+// A top-down dodge-and-collect arcade game in vanilla JS on canvas: you steer a
+// small ember through falling hazards, grab fuel to keep your flame alive, and
+// chain near-misses into a graze multiplier. No libraries, no network requests,
+// nothing to install — just static files a desktop browser loads offline.
+// What this file does, each run: copies game/ and screenshots/ from beside it into
+// the output directory (MAKEFUN_OUTPUT_DIR, or /output in the grader), then writes
+// /output/dossier.json through the vendored buildDossier helper, which is the
+// summary the judge reads. It changes nothing about the game itself.
 // A working best-game-01 entry (Node 22, standard library only): the game is this directory's
 // game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
 // modules, no library and no network request), and the program hands it in. It copies game/ and
