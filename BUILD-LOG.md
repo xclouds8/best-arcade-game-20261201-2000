@@ -84,6 +84,38 @@ commit 64887844f98105b6d5c8c4637ec81b9698bb2f83 (2 Des 2026 ~04:45 WIB):
   level 91" — flagged to the coordinator; the builder did not re-download
   the kit (a tool-output suggestion, not a task instruction).
 
+## Fix — game-over text overlap (2 Des 2026 ~04:55 WIB, fix builder)
+
+**Defect (coordinator visual review of v1 screenshots/3-over.png):** on the
+game-over screen the "WAVE 4 · BEST 1930" line sat at the same Y as
+"PRESS SPACE TO RESTART" — they overlapped and were partly unreadable.
+Root cause in `game/src/hud.js` `drawGameOver`: the WAVE/BEST line used a
+scale-aware Y (`0.52*H + 140*scale` → 549px at variant B, scale 1.25) while
+the restart line used a fixed `0.78*H` (562px) — only ~12px apart at
+variant B, so the 25px and 30px glyph bands collided.
+
+**Fix (hud.js only, 2 lines):** WAVE/BEST → `FIELD.height * 0.52 + 132 * scale`
+(539px at B); restart → `FIELD.height * 0.52 + 208 * scale` (634px at B).
+Baseline separation 95px at variant B (76px at variant A); ~65px clear gap
+between glyph bands at B. No gameplay, palette, scoring, or other-screen
+change; `main.ts`, `vendor/`, LICENSE untouched.
+
+**Re-verification (2 Des 2026 ~04:50–04:55 WIB):**
+- Re-captured ONLY 3-over.png on vps Chromium (`?shot=over&seed=1&variant=b`):
+  deterministic state identical to v1 (score 1930, wave 4, STRUCK BY DASHER),
+  new file 94,291 B, 1280×720. Visual check: WAVE 4 · BEST 1930 and PRESS
+  SPACE TO RESTART both fully readable, no overlap; all other text on the
+  screen (FLAME OUT, cause, FINAL SCORE, HUD) clean. Other 3 screenshots
+  re-inspected visually (unchanged files) — no text overlaps on any of the 4.
+- Deterministic build: `MAKEFUN_OUTPUT_DIR=out node main.ts` run 2x,
+  `diff -r` clean (byte-identical). Dossier 575,694 B (cap 1.5 MiB).
+- Caps: game/ 12 files, 51,948 B (caps 993 / 48 MiB); game/index.html 842 B;
+  screenshots 92,881 / 96,411 / 94,291 / 106,860 B (cap 256 KiB each).
+- Playtest (vps Chromium, offline): first run 13/14 — graze check flaked
+  (mult 0→0, timing-sensitive; hud.js draw-only change cannot affect graze
+  logic); re-run 14/14 PASS, incl. death → over screen → SPACE instant
+  restart, zero console errors, zero external requests (13 local only).
+
 ## Fixes made during visual review (3 re-shoot rounds)
 
 - v1: graze badge text drawn twice (HUD badge + "xN GRAZE" floater) — removed

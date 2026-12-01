@@ -237,14 +237,14 @@ export function drawGameOver(ctx, world, variant) {
   shadowed(ctx, () => {
     ctx.font = `${Math.round(20 * scale)}px ${MONO}`;
     ctx.fillStyle = PALETTE.text;
-    ctx.fillText(`WAVE ${world.wave}   ·   BEST ${Math.max(world.score.best, world.score.value)}`, FIELD.width / 2, FIELD.height * 0.52 + 140 * scale);
+    ctx.fillText(`WAVE ${world.wave}   ·   BEST ${Math.max(world.score.best, world.score.value)}`, FIELD.width / 2, FIELD.height * 0.52 + 132 * scale);
   });
   const blink = Math.floor(clockNow() / 500) % 2 === 0;
   if (blink) {
     shadowed(ctx, () => {
       ctx.font = `bold ${Math.round(24 * scale)}px ${MONO}`;
       ctx.fillStyle = '#FFFFFF';
-      ctx.fillText('PRESS SPACE TO RESTART', FIELD.width / 2, FIELD.height * 0.78);
+      ctx.fillText('PRESS SPACE TO RESTART', FIELD.width / 2, FIELD.height * 0.52 + 208 * scale);
     });
   }
 }
