@@ -1,0 +1,250 @@
+// HUD and screens: score, wave, lives, flame meter, credit, banners, title and game-over.
+// The HUD is drawn on EVERY gameplay frame, so every screenshot carries the full state.
+import { FIELD, FLAME, PALETTE, PLAYER, clockNow } from './config.js';
+import { drawFloaters, multLabel } from './score.js';
+
+const MONO = `'Courier New', monospace`;
+const SANS = `Arial, sans-serif`;
+
+function shadowed(ctx, fn) {
+  ctx.save();
+  ctx.shadowColor = '#000000';
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 2;
+  fn();
+  ctx.restore();
+}
+
+function flameIcon(ctx, x, y, size, lit, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.beginPath();
+  ctx.moveTo(0, -size);
+  ctx.bezierCurveTo(size * 0.7, -size * 0.3, size * 0.65, size * 0.45, 0, size * 0.75);
+  ctx.bezierCurveTo(-size * 0.65, size * 0.45, -size * 0.7, -size * 0.3, 0, -size);
+  ctx.closePath();
+  ctx.fillStyle = lit ? color : '#2A2A3D';
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = lit ? '#FFFFFF' : '#44445C';
+  ctx.stroke();
+  ctx.fill();
+  ctx.restore();
+}
+
+export function drawHud(ctx, world, variant) {
+  const scale = variant === 'b' ? 1.25 : 1;
+  const p = world.player;
+  const score = world.score;
+  ctx.textBaseline = 'alphabetic';
+
+  // SCORE — big, yellow, top-left.
+  shadowed(ctx, () => {
+    ctx.textAlign = 'left';
+    ctx.font = `bold ${Math.round(34 * scale)}px ${MONO}`;
+    ctx.fillStyle = PALETTE.score;
+    ctx.fillText(`SCORE ${String(score.value).padStart(6, '0')}`, 24, 48 * scale);
+  });
+
+  // Flame meter under the score: the life bar, always visible.
+  const barW = 220 * scale;
+  const barH = 12 * scale;
+  const barX = 24;
+  const barY = 58 * scale;
+  const fuel = p.flame / FLAME.max;
+  ctx.fillStyle = '#1B1B2F';
+  ctx.fillRect(barX, barY, barW, barH);
+  ctx.fillStyle = fuel < 0.3 ? PALETTE.flameLow : fuel < 0.6 ? '#FFAA00' : PALETTE.player;
+  ctx.fillRect(barX, barY, barW * fuel, barH);
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(barX, barY, barW, barH);
+  shadowed(ctx, () => {
+    ctx.textAlign = 'left';
+    ctx.font = `bold ${Math.round(13 * scale)}px ${MONO}`;
+    ctx.fillStyle = PALETTE.text;
+    ctx.fillText('FLAME', barX, barY + barH + 17 * scale);
+  });
+
+  // WAVE — top-center.
+  shadowed(ctx, () => {
+    ctx.textAlign = 'center';
+    ctx.font = `bold ${Math.round(30 * scale)}px ${MONO}`;
+    ctx.fillStyle = PALETTE.text;
+    ctx.fillText(`WAVE ${world.wave}`, FIELD.width / 2, 46 * scale);
+  });
+
+  // LIVES — flame icons, top-right.
+  for (let i = 0; i < FLAME.lives; i += 1) {
+    flameIcon(ctx, FIELD.width - 36 - i * 44 * scale, 34 * scale, 13 * scale, i < p.lives, '#FF7A1A');
+  }
+  shadowed(ctx, () => {
+    ctx.textAlign = 'right';
+    ctx.font = `bold ${Math.round(13 * scale)}px ${MONO}`;
+    ctx.fillStyle = PALETTE.dim;
+    ctx.fillText('LIVES', FIELD.width - 24, 66 * scale);
+  });
+
+  // Dash cooldown pip, under the lives.
+  const cd = p.dashCooldown / PLAYER.dashCooldown;
+  ctx.fillStyle = '#1B1B2F';
+  ctx.fillRect(FIELD.width - 24 - 110 * scale, 76 * scale, 110 * scale, 8 * scale);
+  ctx.fillStyle = cd <= 0 ? PALETTE.player : '#3A3A55';
+  ctx.fillRect(FIELD.width - 24 - 110 * scale, 76 * scale, 110 * scale * (1 - cd), 8 * scale);
+  shadowed(ctx, () => {
+    ctx.textAlign = 'right';
+    ctx.font = `bold ${Math.round(12 * scale)}px ${MONO}`;
+    ctx.fillStyle = cd <= 0 ? PALETTE.player : PALETTE.dim;
+    ctx.fillText(cd <= 0 ? 'DASH READY' : 'DASH...', FIELD.width - 24, 104 * scale);
+  });
+
+  // CREDIT — bottom-left, arcade style.
+  shadowed(ctx, () => {
+    ctx.textAlign = 'left';
+    ctx.font = `bold ${Math.round(16 * scale)}px ${MONO}`;
+    ctx.fillStyle = PALETTE.dim;
+    ctx.fillText('CREDIT 00', 24, FIELD.height - 20);
+  });
+
+  // Graze badge: big multiplier near the player while the chain is hot. Drawn high
+  // above the player so it never covers the nearest wraith (which hunts from ~80px).
+  if (p.grazeChain > 0 && world.grazeFlash > 0) {
+    const a = Math.min(1, world.grazeFlash * 1.6);
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.textAlign = 'center';
+    ctx.font = `bold ${Math.round(30 * scale)}px ${MONO}`;
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#000000';
+    ctx.strokeText(`${multLabel(p.grazeChain)} GRAZE`, p.x, p.y - 132);
+    ctx.fillStyle = PALETTE.gold;
+    ctx.fillText(`${multLabel(p.grazeChain)} GRAZE`, p.x, p.y - 132);
+    ctx.restore();
+  }
+
+  // Wave banner.
+  if (world.waveBanner > 0) {
+    const a = Math.min(1, world.waveBanner);
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.textAlign = 'center';
+    ctx.font = `bold ${Math.round(54 * scale)}px ${MONO}`;
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#000000';
+    ctx.strokeText(`WAVE ${world.wave}`, FIELD.width / 2, FIELD.height * 0.32);
+    ctx.fillStyle = PALETTE.text;
+    ctx.fillText(`WAVE ${world.wave}`, FIELD.width / 2, FIELD.height * 0.32);
+    ctx.restore();
+  }
+
+  // Death freeze-frame: the killer outlined white/red + the cause, before the over screen.
+  if (world.freezeT > 0 && world.killer) {
+    const k = world.killer;
+    ctx.save();
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(k.x, k.y, k.radius + 14, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = PALETTE.lethal;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(k.x, k.y, k.radius + 20, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.font = `bold 34px ${MONO}`;
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#000000';
+    ctx.strokeText(world.deathCause, FIELD.width / 2, FIELD.height * 0.3);
+    ctx.fillStyle = '#FF3355';
+    ctx.fillText(world.deathCause, FIELD.width / 2, FIELD.height * 0.3);
+    ctx.restore();
+  }
+
+  drawFloaters(ctx, score);
+}
+
+export function drawTitle(ctx, world, variant) {
+  const scale = variant === 'b' ? 1.25 : 1;
+  // Dim the arena behind the title so the words win.
+  ctx.fillStyle = 'rgba(10,10,18,0.62)';
+  ctx.fillRect(0, 0, FIELD.width, FIELD.height);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+
+  shadowed(ctx, () => {
+    ctx.font = `900 ${Math.round(96 * scale)}px ${SANS}`;
+    ctx.fillStyle = PALETTE.player;
+    ctx.fillText('EMBER RUN', FIELD.width / 2, FIELD.height * 0.38);
+    ctx.font = `900 ${Math.round(96 * scale)}px ${SANS}`;
+    ctx.strokeStyle = 'rgba(0,240,255,0.35)';
+    ctx.lineWidth = 2;
+    ctx.strokeText('EMBER RUN', FIELD.width / 2, FIELD.height * 0.38);
+  });
+  shadowed(ctx, () => {
+    ctx.font = `bold ${Math.round(26 * scale)}px ${MONO}`;
+    ctx.fillStyle = PALETTE.gold;
+    ctx.fillText('YOUR FLAME IS YOUR LIFE', FIELD.width / 2, FIELD.height * 0.38 + 44 * scale);
+  });
+  shadowed(ctx, () => {
+    ctx.font = `${Math.round(21 * scale)}px ${MONO}`;
+    ctx.fillStyle = PALETTE.text;
+    ctx.fillText('COLLECT BLUE EMBERS  ·  DODGE RED WRAITHS', FIELD.width / 2, FIELD.height * 0.38 + 92 * scale);
+    ctx.fillText('GRAZE A WRAITH TO BUILD YOUR MULTIPLIER', FIELD.width / 2, FIELD.height * 0.38 + 124 * scale);
+  });
+  const blink = Math.floor(clockNow() / 500) % 2 === 0;
+  if (blink) {
+    shadowed(ctx, () => {
+      ctx.font = `bold ${Math.round(24 * scale)}px ${MONO}`;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText('PRESS SPACE TO START', FIELD.width / 2, FIELD.height * 0.38 + 182 * scale);
+    });
+  }
+  shadowed(ctx, () => {
+    ctx.font = `${Math.round(17 * scale)}px ${MONO}`;
+    ctx.fillStyle = PALETTE.dim;
+    ctx.fillText('WASD / ARROWS — MOVE      SPACE / CLICK — DASH', FIELD.width / 2, FIELD.height * 0.38 + 224 * scale);
+    if (world.score.best > 0) {
+      ctx.fillText(`BEST  ${world.score.best}`, FIELD.width / 2, FIELD.height * 0.38 + 254 * scale);
+    }
+  });
+}
+
+export function drawGameOver(ctx, world, variant) {
+  const scale = variant === 'b' ? 1.25 : 1;
+  ctx.fillStyle = 'rgba(10,10,18,0.72)';
+  ctx.fillRect(0, 0, FIELD.width, FIELD.height);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+
+  shadowed(ctx, () => {
+    ctx.font = `900 ${Math.round(72 * scale)}px ${SANS}`;
+    ctx.fillStyle = '#FF3355';
+    ctx.fillText('FLAME OUT', FIELD.width / 2, FIELD.height * 0.3);
+  });
+  shadowed(ctx, () => {
+    ctx.font = `bold ${Math.round(24 * scale)}px ${MONO}`;
+    ctx.fillStyle = PALETTE.text;
+    ctx.fillText(world.deathCause || 'THE DARK TOOK YOU', FIELD.width / 2, FIELD.height * 0.3 + 44 * scale);
+  });
+  shadowed(ctx, () => {
+    ctx.font = `bold ${Math.round(30 * scale)}px ${MONO}`;
+    ctx.fillStyle = PALETTE.dim;
+    ctx.fillText('FINAL SCORE', FIELD.width / 2, FIELD.height * 0.52);
+    ctx.font = `bold ${Math.round(84 * scale)}px ${MONO}`;
+    ctx.fillStyle = PALETTE.score;
+    ctx.fillText(String(world.score.value), FIELD.width / 2, FIELD.height * 0.52 + 96 * scale);
+  });
+  shadowed(ctx, () => {
+    ctx.font = `${Math.round(20 * scale)}px ${MONO}`;
+    ctx.fillStyle = PALETTE.text;
+    ctx.fillText(`WAVE ${world.wave}   ·   BEST ${Math.max(world.score.best, world.score.value)}`, FIELD.width / 2, FIELD.height * 0.52 + 140 * scale);
+  });
+  const blink = Math.floor(clockNow() / 500) % 2 === 0;
+  if (blink) {
+    shadowed(ctx, () => {
+      ctx.font = `bold ${Math.round(24 * scale)}px ${MONO}`;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText('PRESS SPACE TO RESTART', FIELD.width / 2, FIELD.height * 0.78);
+    });
+  }
+}

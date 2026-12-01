@@ -1,0 +1,17 @@
+PASS  title screen shows — screen=title
+PASS  no console errors on load
+PASS  SPACE starts the game — screen=play
+PASS  WASD moves the player — (640,518) -> (895,411)
+PASS  collecting an ember raises the score — score 10 -> 60
+PASS  graze builds the multiplier — mult chain 0 -> 1
+PASS  SPACE dashes (cooldown active) — cooldown=0.88
+PASS  wraith hit costs a life — lives 2 -> 1
+PASS  death shows the game-over screen — screen=over
+PASS  death names its cause — STRUCK BY WRAITH
+PASS  SPACE instantly restarts after death — screen=play lives=3
+PASS  zero external network requests — 13 local requests
+PASS  no failed requests
+PASS  no console errors during play
+LIVE_SHOT saved
+
+PLAYTEST: 14/14 passed

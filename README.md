@@ -1,0 +1,53 @@
+# EMBER RUN — best-arcade-game-20261201-2000
+
+Top-down dodge-and-collect arcade game. Vanilla JS, 2D canvas, zero network,
+WebAudio synth SFX, all art drawn in canvas.
+
+**One rule:** your flame IS your life. Collect **blue embers** to feed it, dodge
+**red wraiths**. Your flame shrinks over time and on hits — flame out and you die.
+Graze a wraith (near-miss) to build a x2 / x4 / x8 multiplier. SPACE or click to
+dash. Embers near a wraith pay double.
+
+- Move: WASD / arrow keys · Dash: SPACE / click · Start & restart: SPACE
+- Waves escalate every 22s; dashers (telegraphed lunge) join from wave 3, weavers
+  from wave 5. Death freezes 200ms with the killer outlined and the cause named
+  ("STRUCK BY DASHER"), then SPACE restarts instantly.
+- HUD on every frame: SCORE (top-left), WAVE (top-center), LIVES as flame icons
+  (top-right), flame meter, dash readiness, CREDIT counter.
+
+## Play
+
+```sh
+node serve.ts   # http://localhost:8080
+```
+
+## Screenshots (deterministic staging)
+
+`game/src/shots.js` plays the real rules forward from a seed:
+`?shot=cover|wave|over|title&seed=1` (+ `&variant=b` for the high-contrast
+dusk-forward cover pass). See `shots.json`.
+
+## Build the entry dossier
+
+```sh
+MAKEFUN_OUTPUT_DIR=out node main.ts
+```
+
+## Structure
+
+```
+game/
+  index.html
+  src/
+    config.js   tuning + palette + render clock
+    random.js   seeded RNG (mulberry32)
+    world.js    arena state, waves, collisions, graze, death
+    player.js   flame keeper: move, dash, flame-as-life
+    enemy.js    wraith types (chaser / dasher / weaver) + telegraphs
+    score.js    points, risk bonus, floaters
+    hud.js      HUD, title screen, game-over screen
+    audio.js    WebAudio synth SFX
+    input.js    keyboard + pointer
+    shots.js    deterministic ?shot= staging
+    main.js     screen state machine + fixed-step loop
+```

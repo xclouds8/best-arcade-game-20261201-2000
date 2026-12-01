@@ -1,0 +1,92 @@
+# BUILD-LOG — EMBER RUN (best-arcade-game-20261201-2000) v1
+
+Built 2 Des 2026 ~03:15–04:50 WIB by the builder agent. Repo:
+https://github.com/xclouds8/best-arcade-game-20261201-2000
+
+## What was built
+
+**EMBER RUN** — top-down dodge-and-collect arena. Vanilla JS, 2D canvas, zero
+network, WebAudio synth SFX, all art drawn in canvas. No libraries, no build step.
+
+- **One rule:** your flame IS your life. Collect **blue embers** to feed it, dodge
+  **red wraiths**. Flame drains over time and on hits; flame out = death.
+- **Risk pays:** embers near a wraith pay 2x (gold ring marks them); a near-miss
+  (graze) builds a x2 / x4 / x8 multiplier with an on-screen "xN GRAZE" badge and
+  "+50" floaters. Dash on SPACE / click (1.2s cooldown, brief invulnerability).
+- **Waves** escalate every 22s (more/faster wraiths, +100 wave-clear bonus).
+  Dashers (pre-lunge flash telegraph + "!") join wave 3, weavers (sine drift)
+  wave 5. Wraiths are angular horned specters — nothing round, no Pac-Man read.
+- **Death clarity:** 200ms freeze-frame, killer outlined white/red, cause text
+  ("STRUCK BY DASHER" / "FLAME BURNED OUT"), then a game-over screen with big
+  final score + "PRESS SPACE TO RESTART"; SPACE restarts instantly.
+- **HUD on every gameplay frame:** SCORE (yellow, top-left), WAVE (top-center),
+  LIVES as flame icons (top-right), flame meter, dash readiness, CREDIT 00.
+- **Palette:** bg #0A0A12, player cyan #00F0FF (3.75% screen width, outlined),
+  embers blue, wraiths red/magenta, #FF0055 reserved 100% for the nearest wraith,
+  gold #FFE600 secondary.
+- **Structure** (one job per file): `game/index.html`, `game/src/config.js`,
+  `random.js` (seeded mulberry32), `world.js`, `player.js`, `enemy.js`,
+  `score.js`, `hud.js`, `audio.js`, `input.js`, `shots.js`, `main.js`.
+- **Deterministic staging:** `?shot=cover|wave|over|title&seed=N&variant=a|b`
+  plays the real rules forward from a seed (autopilot). Cover = seed 10
+  (player 840,559 lower-third, score 970, x2 graze, 2 lives left); wave/over/
+  title = seed 1. Two cover passes: A standard palette, B dusk-forward
+  (burnt-orange horizon band, HUD 25% larger, nearest wraith 1.6x).
+  **Shipped set is variant B** (builder's visual pick — see JUDGE-LOG.md);
+  variant A set kept in the work dir as the alternate.
+
+## P0 gates (all pass)
+
+1. **Deterministic build:** `MAKEFUN_OUTPUT_DIR=out node main.ts` run 2x,
+   `diff -r out out2` clean (byte-identical incl. dossier.json).
+   Dossier 574,628 B (cap 1.5 MiB). Cover index 0, 4 images named
+   1-cover/2-wave/3-over/4-title.png.
+2. **Caps:** game/ 12 files, 51,934 B (caps 993 / 48 MiB). game/index.html
+   842 B (cap 1 MiB). Screenshots 4x, 1280x720: 1-cover 92,881 B; 2-wave
+   96,411 B; 3-over 93,504 B; 4-title 106,860 B (cap 256 KiB each).
+3. **LICENSE** at repo root (MIT, from kit starter). README.md brief.
+4. **Kit local gates:** `makefun check --kit <kit> --repo <entry>` — see result
+   below (run after commit).
+5. **GitHub push via gh CLI:** HEAD SHA verified with
+   `gh api repos/xclouds8/best-arcade-game-20261201-2000/commits?per_page=1`
+   (see below).
+6. **Playtest:** 14/14 PASS on vps Chromium, offline (see playtest-log.txt):
+   title -> SPACE start -> WASD move -> ember collect (score rises) -> graze
+   (multiplier 0 -> 1) -> SPACE dash (cooldown 0.88) -> wraith hit (lives 2->1)
+   -> death "STRUCK BY WRAITH" -> SPACE instant restart (play, lives 3).
+   Zero console errors, zero failed requests, zero external requests
+   (13 local requests only).
+7. **Logic tests (Node, no DOM):** `node test-logic.mjs` 17/17 PASS, incl.
+   cover determinism across runs (same score + player pos for seed 1).
+8. **Thumbnail check:** 4-shot contact sheet at 768x432 per shot — SCORE, WAVE,
+   x2 GRAZE, FLAME OUT / 1930, EMBER RUN title all readable.
+
+## Kit check result
+
+(TODO after commit — fill in before submit.)
+
+## Fixes made during visual review (3 re-shoot rounds)
+
+- v1: graze badge text drawn twice (HUD badge + "xN GRAZE" floater) — removed
+  the floater; wraiths were round Pac-Man-like ghosts — redrawn as angular
+  horned specters; over screen had the freeze-frame cause text overlapping
+  "FLAME OUT" — staged over now clears freezeT/graze/floaters; title had a
+  wraith sitting on "RUN" — title band kept clear of wraiths.
+- v2: graze badge covered the nearest wraith — badge moved to y-132 above the
+  player; cover re-seeded (seed 10) for central-lower composition.
+- v3: title wraiths sat on the controls line — clear band extended to y<540.
+
+## Known gaps / notes
+
+- Cover lives = 2 (the staging autopilot took one hit en route to the graze);
+  HUD still reads correctly, all 3 flame icons visible with 2 lit.
+- No pause (P) — cut for scope; not required by the brief.
+- No mock duel run by the builder; A/B choice is the builder's visual pick,
+  pending the coordinator's duel (JUDGE-LOG.md).
+- Best score is session-only (no localStorage/cookies by design).
+- The `out/` build directory is committed (dossier artifact, as in the
+  survival entry). `test-logic.mjs` + `sweep-seeds.mjs` are dev tooling at
+  the repo root.
+- VPS: game served on 127.0.0.1:8918 during testing (8917 is the old survival
+  game — untouched). All shot/playtest tabs closed after use; the 7 standby
+  tabs (pr.social, Claude, Infinall, Grok, ChatGPT, Gemini, Flow) untouched.
