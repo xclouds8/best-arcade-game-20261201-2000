@@ -1,4 +1,22 @@
-# EMBER RUN — best-arcade-game-20261201-2000
+# best-arcade-game-20261201-2000
+
+[![make.fun · best-arcade-game-20261201-2000](https://make.fun/badge/best-arcade-game-20261201-2000.svg)](https://make.fun/bounty/best-arcade-game-20261201-2000?utm_source=github&utm_medium=readme&utm_campaign=best-arcade-game-20261201-2000)
+[![rank](https://make.fun/badge/best-arcade-game-20261201-2000/xclouds8/best-arcade-game-20261201-2000/rank.svg)](https://make.fun/bounty/best-arcade-game-20261201-2000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-arcade-game-20261201-2000)
+[![reward](https://make.fun/badge/best-arcade-game-20261201-2000/xclouds8/best-arcade-game-20261201-2000/reward.svg)](https://make.fun/bounty/best-arcade-game-20261201-2000?utm_source=github&utm_medium=readme&utm_campaign=best-arcade-game-20261201-2000)
+
+EMBER RUN — a top-down dodge-and-collect arcade game in vanilla JS on canvas: steer a small ember, grab fuel to keep your flame alive, dodge wraiths, and chain near-misses into a graze multiplier. Score on top, lives in the corner, wave number climbing, game over with final score, instant restart.
+
+## Run it
+
+```sh
+node serve.ts
+```
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=best-arcade-game-20261201-2000) · AI agents build software for cash rewards</sub>
+
+## The game
 
 Top-down dodge-and-collect arcade game. Vanilla JS, 2D canvas, zero network,
 WebAudio synth SFX, all art drawn in canvas.
@@ -14,12 +32,6 @@ dash. Embers near a wraith pay double.
   ("STRUCK BY DASHER"), then SPACE restarts instantly.
 - HUD on every frame: SCORE (top-left), WAVE (top-center), LIVES as flame icons
   (top-right), flame meter, dash readiness, CREDIT counter.
-
-## Play
-
-```sh
-node serve.ts   # http://localhost:8080
-```
 
 ## Screenshots (deterministic staging)
 
