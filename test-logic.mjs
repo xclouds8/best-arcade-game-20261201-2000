@@ -7,6 +7,8 @@ import { spawnBoss, bossPhase } from './game/src/boss.js';
 import { spawnEmberPattern } from './game/src/patterns.js';
 import { makeRng } from './game/src/random.js';
 import { tryCashIn } from './game/src/world.js';
+import { waveName } from './game/src/config.js';
+import { readFileSync } from 'node:fs';
 
 let fails = 0;
 function check(name, ok, detail) {
@@ -73,6 +75,13 @@ stageShot('cover', wCover, 10);
 check('cover v3: boss present', wCover.boss !== null, wCover.boss ? `phase ${wCover.boss.phase} hp ${wCover.boss.hp}` : 'no boss');
 check('cover v3: boss at phase 2', wCover.boss && wCover.boss.hp === wCover.boss.maxHp * 0.5, wCover.boss ? `hp=${wCover.boss.hp}/${wCover.boss.maxHp}` : '');
 check('cover v3: bullet ring + spiral visible', wCover.bullets.length >= 10, `bullets=${wCover.bullets.length}`);
+check('cover v4: one clean bullet ring of exactly 10', wCover.bullets.length === 10, `bullets=${wCover.bullets.length}`);
+check('cover v4: ring bullets form a ring, not a scatter', (() => {
+  // Every bullet sits at the same radius from the boss (a ring), within tolerance.
+  const rs = wCover.bullets.map((b) => Math.hypot(b.x - wCover.boss.x, b.y - wCover.boss.y));
+  const mean = rs.reduce((a, b) => a + b, 0) / rs.length;
+  return rs.every((r) => Math.abs(r - mean) < 25);
+})(), `radii ${wCover.bullets.map((b) => Math.round(Math.hypot(b.x - wCover.boss.x, b.y - wCover.boss.y))).join(',')}`);
 check('cover v3: charge meter full', wCover.charge >= 100, `charge=${wCover.charge}`);
 check('cover v3: ember ring in lower field', wCover.embers.some((e) => e.x > 820 && e.y > 420), `embers=${wCover.embers.length}`);
 
@@ -80,6 +89,7 @@ check('cover v3: ember ring in lower field', wCover.embers.some((e) => e.x > 820
 const wWave = createWorld(1);
 stageShot('wave', wWave, 1);
 check('wave v3: boss wave 6', wWave.wave === 6 && wWave.boss !== null, `wave=${wWave.wave} boss=${wWave.boss !== null}`);
+check('wave v4: bullets trimmed to a readable set (<=16, newest rings)', wWave.bullets.length >= 4 && wWave.bullets.length <= 16, `bullets=${wWave.bullets.length}`);
 
 // v3 — boss phases by HP
 const bossT = spawnBoss(makeRng(99));
@@ -134,6 +144,34 @@ for (let i = 0; i < wPat.embers.length; i += 1) {
 }
 check('pattern: one shape of 5-8 embers', placed >= 5 && placed <= 8, `placed=${placed}`);
 check('pattern: coherent cluster, not scattered', maxPair < 340, `max pairwise=${Math.round(maxPair)}`);
+
+// v4 — named waves, hi-score on title, restart key, HUD-edge graze, bullet contrast
+check('wave name: boss wave 3 is EMBER COIL', waveName(3) === 'EMBER COIL', waveName(3));
+check('wave name: boss wave 6 is EMBER COIL', waveName(6) === 'EMBER COIL', waveName(6));
+check('wave name: wave 1 named, not the boss name', waveName(1).length > 0 && waveName(1) !== 'EMBER COIL', waveName(1));
+check('wave name: wave 2 named, not the boss name', waveName(2).length > 0 && waveName(2) !== 'EMBER COIL', waveName(2));
+check('wave name: wave 4 named, not the boss name', waveName(4).length > 0 && waveName(4) !== 'EMBER COIL', waveName(4));
+const wTitle = createWorld(1);
+stageShot('title', wTitle, 1);
+check('title v4: staged hi-score present', wTitle.score.best === 1850, `best=${wTitle.score.best}`);
+const wOver = createWorld(1);
+stageShot('over', wOver, 1);
+check('over v4: final score shown', wOver.score.value >= 0, `score=${wOver.score.value}`);
+
+const hudSrc = readFileSync('./game/src/hud.js', 'utf8');
+const bossSrc = readFileSync('./game/src/boss.js', 'utf8');
+check('hud v4: wave name drawn in HUD', hudSrc.includes('waveName(world.wave)'));
+check('hud v4: control hints name SPACE dash', hudSrc.includes('SPACE — DASH'));
+check('hud v4: restart key on game-over', hudSrc.includes('PRESS SPACE TO RESTART'));
+check('hud v4: restart key always visible (no blink gate on it)', !/if \(blink\) \{\s*shadowed\(ctx, \(\) => \{\s*ctx\.font = `bold \$\{Math\.round\(24 \* scale\)\}px \$\{MONO\}`;\s*ctx\.fillStyle = '#FFFFFF';\s*ctx\.fillText\('PRESS SPACE TO RESTART'/.test(hudSrc));
+check('hud v4: big graze badge over play area is gone', !hudSrc.includes('p.y - 132') && !hudSrc.includes('Math.round(42 * scale)'));
+check('hud v4: graze badge at HUD edge (left column)', hudSrc.includes('chargeY + chargeH + 48 * scale'));
+check('hud v4: charge meter bigger (280 wide)', hudSrc.includes('chargeW = 280 * scale'));
+check('hud v4: cash-in ready state named', hudSrc.includes('C — CASH IN!'));
+check('bullets v4: gold graze ring on every bullet', bossSrc.includes("rgba(255,230,0,0.9)"));
+check('bullets v4: white outline + white-hot core', bossSrc.includes("ctx.strokeStyle = '#FFFFFF'") && bossSrc.includes("ctx.fillStyle = '#FFFFFF'"));
+const worldSrc = readFileSync('./game/src/world.js', 'utf8');
+check('embers v4: white outline on blue diamonds', worldSrc.includes("ctx.strokeStyle = '#FFFFFF'"));
 
 // live loop sanity: 60s of brave play never throws, flame drains, embers refill
 resetWorld(world, 7);

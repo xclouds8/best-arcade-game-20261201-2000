@@ -280,3 +280,56 @@ embers. v3 closes all four, keeping everything v2/v2b added.
   the vps hibernate/resume); the re-rendered wave shot (floaters cleared,
   player nudged) is on the vps and still needs pulling; duels (Claude +
   Infinall) wait on the parent's CDP-restart signal.
+
+## v4 — HUD depth + readability (the v3-vs-GRAZE-LINE duel gap), 2 Des 2026 ~22:17–23:3x WIB
+
+The v3 duel gap was HUD depth + readability, not game systems (Claude 0.50,
+Infinall 0.30 vs GRAZE LINE). v4 closes the six flagged items, keeping every
+v3 system (boss, charge, patterns, hitbox ring, density, STREAK, wave bar, P,
+persistent best, v2b/v3 cover repose).
+
+1. **HUD depth** (`config.js`, `hud.js`, `shots.js`, `main.js`): every wave has
+   a name — boss waves are **EMBER COIL**, others cycle FIRST SPARK / ASH
+   DRIFT / CINDER ROAD / WRAITH TIDE / EMBERFALL / DUSK SWARM (`waveName()`).
+   The name shows under the WAVE progress bar (pink on boss waves), in the
+   wave banner subline, and in the boss banner (`EMBER COIL · THREE PHASES ·
+   DASH INTO IT TO WOUND IT`); the boss bar moved down to clear it. Play HUD
+   footer now reads `SPACE — DASH · C — CASH IN · P — PAUSE`. Title stages a
+   deterministic best of 1850 (`shots.js` + `main.js` keeps
+   `max(stored, staged)`) so **BEST 1850** always shows on the title screen.
+   Game-over restart is now always visible (blink gate removed):
+   `PRESS SPACE TO RESTART`.
+2. **Bullet contrast** (`boss.js` `drawBullets`, `world.js` embers): every boss
+   bullet gets a white outline + white-hot core (was pink #FF5C8A with a pale
+   #FFD6E8 core); blue ember diamonds get a white outline + white core (was
+   #BFE0FF core, no outline).
+3. **Graze bullets read as a set** (`boss.js`, `shots.js`): every boss bullet
+   wears the same gold ring — the "you can graze this" mark. Cover staging is
+   ONE clean ring of 10 (was 14 + a 5-bullet spiral arm); wave staging keeps
+   only the newest 16 bullets (was 23, older rings drifted to the edges and
+   read as scatter). Logic test asserts the cover ring is equidistant (±25px).
+4. **Graze badge off the play area** (`hud.js`): the 42px badge over the player
+   is gone; a 20px `xN GRAZE` badge now sits at the HUD edge under the charge
+   meter, flashing briefly while the chain is hot (`grazeFlash > 0.3`). STREAK
+   still carries the multiplier permanently.
+5. **Charge meter prominent** (`hud.js`): 280×16 (was 220×12); at 100% the
+   `C — CASH IN!` label is 19px bold gold with a 3px gold frame — unmissable
+   at 300px wide. Cover still stages charge at 100%.
+6. **Screenshots**: all 4 re-rendered variant b on the vps (cover seed 10,
+   wave/over/title seed 1), then losslessly re-encoded (PIL optimize, level 9
+   — decoded pixels verified identical). Sizes: cover 236,573 / wave 245,798 /
+   over 187,963 / title 176,948 B (all ≤256 KiB). Cover + wave LOOKED at by
+   eye; 300px gate PASS (SCORE/WAVE/BOSS/STREAK/GRAZE/lives/DASH readable).
+   Wave shot's first render came in at 270,285 B (over cap) — fixed by the
+   16-bullet trim, not by touching the pixels.
+
+- **Verification:** `node test-logic.mjs` ALL PASS (64 checks: 40 v3 + 24 new
+  v4 — wave names, staged best, restart key, HUD-edge graze, bigger charge,
+  gold graze rings, white outlines, clean 10-bullet ring, ≤16 wave bullets).
+  Playtest on the vps: **25/25 PASS** (first run, best=650). Build 2x
+  byte-identical. Dossier 1,220,000 B (cap 1.5 MiB). game/ 14 files, 86,097 B
+  (caps 993 / 48 MiB). index.html 842 B.
+- Cover state (seed 10): score 1870, wave 3 EMBER COIL, boss phase 2 HP 30/60,
+  10-bullet ring at radius 120, charge 100, mult x2, 3 lives, 31 embers.
+  Wave (seed 1): wave 6, boss phase 1, 16 bullets, charge 100. Over: score
+  5360, STRUCK BY BOSS BULLET. Title: BEST 1850.

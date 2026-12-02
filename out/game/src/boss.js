@@ -219,11 +219,24 @@ export function drawBullets(ctx, bullets) {
     ctx.beginPath();
     ctx.arc(b.x, b.y, b.r * 2.4, 0, Math.PI * 2);
     ctx.fill();
+    // Graze ring: EVERY boss bullet wears the same gold ring, so the whole set
+    // reads as one coherent graze-able pattern (a ring, an arc, a fan) — never
+    // as scattered dots. The ring is the "you can graze this" mark.
+    ctx.strokeStyle = 'rgba(255,230,0,0.9)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r + 5, 0, Math.PI * 2);
+    ctx.stroke();
+    // Body with a white outline: pink alone sat low-contrast on the dark field.
     ctx.fillStyle = '#FF5C8A';
     ctx.beginPath();
     ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#FFD6E8';
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // Brighter core: white-hot, so the bullet reads at a glance.
+    ctx.fillStyle = '#FFFFFF';
     ctx.beginPath();
     ctx.arc(b.x, b.y, b.r * 0.45, 0, Math.PI * 2);
     ctx.fill();

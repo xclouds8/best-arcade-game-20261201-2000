@@ -59,7 +59,9 @@ if (staged) {
   stagedScreen = stagedResult.screen;
   game.screen = stagedScreen;
   if (stagedScreen === 'over') game.best = world.score.value;
-  world.score.best = game.best;
+  // Keep the larger of the stored best and the staged one (the title still
+  // stages BEST 1850, so the hi-score line shows even on a fresh profile).
+  world.score.best = Math.max(game.best, world.score.best);
 }
 
 function startGame() {

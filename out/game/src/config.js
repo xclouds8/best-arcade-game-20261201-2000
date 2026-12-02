@@ -70,6 +70,15 @@ export const WAVE = {
   bossWraithCap: 5, // regular wraiths stay few while the boss is up
 };
 
+// Named waves: every wave has a ring name, so the HUD reads like a gauntlet,
+// not a counter. Boss waves (every 3rd) are all the EMBER COIL — the named
+// ring the fight builds toward.
+const WAVE_NAMES = ['FIRST SPARK', 'ASH DRIFT', 'CINDER ROAD', 'WRAITH TIDE', 'EMBERFALL', 'DUSK SWARM'];
+export function waveName(wave) {
+  if (wave % WAVE.bossEvery === 0) return 'EMBER COIL';
+  return WAVE_NAMES[(wave - 1) % WAVE_NAMES.length];
+}
+
 // The boss: one big wraith with a health bar and three phases. It arrives on
 // every 3rd wave and is the fight the whole run builds toward.
 export const BOSS = {

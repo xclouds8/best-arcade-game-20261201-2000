@@ -118,6 +118,10 @@ export function stageShot(name, world, seed = 1) {
     world.player.y = 620;
     world.player.vx = 0;
     world.player.vy = 0;
+    // Staged best: the title screen shows BEST from localStorage in live play;
+    // a fresh render profile has none, so the still carries the run's own
+    // best (the cover frame's score) and the hi-score line always shows.
+    world.score.best = 1850;
     reviveForStill(world);
     return { screen: SCREEN_TITLE };
   }
@@ -134,6 +138,10 @@ export function stageShot(name, world, seed = 1) {
     // Clean still: stale score popups cleared, and the player pulled clear of
     // the boss so the frame reads as a fight, not a pile-up.
     world.score.floaters = [];
+    // v4 — keep only the newest 16 bullets (the last ring or two around the
+    // boss): the sim's older rings have drifted to the field edges and read as
+    // scattered dots. The newest rings are the readable pattern.
+    if (world.bullets.length > 16) world.bullets.splice(0, world.bullets.length - 16);
     if (world.boss && dist(world.boss.x, world.boss.y, world.player.x, world.player.y) < 200) {
       world.player.x = Math.max(80, world.boss.x - 380);
       world.player.y = Math.min(FIELD.height - 80, world.boss.y + 240);
@@ -219,9 +227,8 @@ export function stageShot(name, world, seed = 1) {
     near.vy = -Math.sin(a) * 200;
     world.nearest = near;
   }
-  // NB: wraith ids are NOT unique (enemy.js never increments nextId), so
-  // spread by loop index, not by id — id-based positions stack all wraiths
-  // on one spot.
+  // NB: wraith ids are unique (enemy.js increments nextId since v3), but the
+  // spread still goes by loop index — cheaper and order-stable.
   let ri = 0;
   for (const w of world.wraiths) {
     if (w === near) continue;
@@ -234,10 +241,12 @@ export function stageShot(name, world, seed = 1) {
   world.player.grazeTimer = GRAZE.chainWindowSec;
   world.grazeFlash = 0.9;
   // v3 — the boss fight, staged as a real state: the boss at phase 2 in the
-  // upper-right with a bullet ring already spread around it and a spiral arm
-  // arcing out, the charge meter full ("C — CASH IN!"), and a ring of embers
-  // in the open lower-right field. Same repose philosophy as v2b: positions
-  // are set, everything drawn is a real entity in the world.
+  // upper-right with ONE clean bullet ring already spread around it and a ring
+  // of embers in the open lower-right field. Same repose philosophy as v2b:
+  // positions are set, everything drawn is a real entity in the world.
+  // v4 — the ring is a single coherent set of 10 (was 14 + a 5-bullet spiral
+  // arm): fewer, clearer, one readable pattern. Every bullet wears the same
+  // gold graze ring (boss.js), so the set reads as a set, not a scatter.
   const boss = world.boss;
   if (boss) {
     boss.hp = boss.maxHp * 0.5;
@@ -247,25 +256,11 @@ export function stageShot(name, world, seed = 1) {
     boss.vx = 0;
     boss.vy = 0;
     world.bullets.length = 0;
-    fireRing(world, boss, 14, 150);
+    fireRing(world, boss, 10, 150);
     // Pre-advance the ring so it reads as a ring, not a point.
     for (const b of world.bullets) {
       b.x += b.vx * 0.8;
       b.y += b.vy * 0.8;
-    }
-    // A spiral arm arcing out from the boss: five more bullets, wider out.
-    for (let i = 0; i < 5; i += 1) {
-      const a = Math.PI * 0.15 + i * 0.22;
-      const rr = 190 + i * 22;
-      world.bullets.push({
-        x: boss.x + Math.cos(a) * rr,
-        y: boss.y + Math.sin(a) * rr,
-        vx: Math.cos(a) * 150,
-        vy: Math.sin(a) * 150,
-        r: 9,
-        life: 6,
-        grazedAt: -99,
-      });
     }
   }
   world.charge = 100;

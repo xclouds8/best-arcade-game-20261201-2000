@@ -425,7 +425,13 @@ export function drawWorld(ctx, world, variant) {
     const s = e.r * pulse;
     ctx.fillStyle = '#3D7BFF';
     ctx.fillRect(-s * 0.7, -s * 0.7, s * 1.4, s * 1.4);
-    ctx.fillStyle = '#BFE0FF';
+    // White outline: blue alone sat low-contrast on the dark field — the
+    // outline is what makes the diamond read at a glance (same treatment as
+    // the boss bullets, so pickups and bullets share one readable language).
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(-s * 0.7, -s * 0.7, s * 1.4, s * 1.4);
+    ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(-s * 0.32, -s * 0.32, s * 0.64, s * 0.64);
     ctx.restore();
   }
