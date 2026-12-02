@@ -1,6 +1,7 @@
 // HUD and screens: score, wave, lives, flame meter, credit, banners, title and game-over.
 // The HUD is drawn on EVERY gameplay frame, so every screenshot carries the full state.
-import { FIELD, FLAME, PALETTE, PLAYER, WAVE, clockNow } from './config.js';
+import { CHARGE, FIELD, FLAME, PALETTE, PLAYER, WAVE, clockNow } from './config.js';
+import { bossLabel } from './boss.js';
 import { drawFloaters, multLabel } from './score.js';
 
 const MONO = `'Courier New', monospace`;
@@ -125,6 +126,46 @@ export function drawHud(ctx, world, variant) {
     ctx.fillText(cd <= 0 ? 'DASH READY' : 'DASH...', FIELD.width - 24, 104 * scale);
   });
 
+  // CHARGE — the cash-in meter: grazes and embers fill it, C spends it.
+  // Full means the gold "C — CASH IN!" prompt flashes.
+  const chargeY = barY + barH + 58 * scale;
+  const chargeFull = world.charge >= CHARGE.max;
+  const chargeBlink = chargeFull && Math.floor(clockNow() / 300) % 2 === 0;
+  ctx.fillStyle = '#1B1B2F';
+  ctx.fillRect(barX, chargeY, barW, barH);
+  ctx.fillStyle = chargeFull ? PALETTE.gold : '#FFAA00';
+  ctx.fillRect(barX, chargeY, barW * Math.min(1, world.charge / CHARGE.max), barH);
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(barX, chargeY, barW, barH);
+  shadowed(ctx, () => {
+    ctx.textAlign = 'left';
+    ctx.font = `bold ${Math.round(13 * scale)}px ${MONO}`;
+    ctx.fillStyle = chargeBlink ? '#FFFFFF' : chargeFull ? PALETTE.gold : PALETTE.text;
+    ctx.fillText(chargeFull ? 'C — CASH IN!' : 'CHARGE', barX, chargeY + barH + 17 * scale);
+  });
+
+  // BOSS — health bar under the wave number, only while the boss is up.
+  if (world.boss) {
+    const bossBarW = 220 * scale;
+    const bossBarH = 10 * scale;
+    const bossBarX = FIELD.width / 2 - bossBarW / 2;
+    const bossBarY = progY + progH + 16 * scale;
+    shadowed(ctx, () => {
+      ctx.textAlign = 'center';
+      ctx.font = `bold ${Math.round(15 * scale)}px ${MONO}`;
+      ctx.fillStyle = '#FF5C8A';
+      ctx.fillText(bossLabel(world.boss), FIELD.width / 2, bossBarY - 6 * scale);
+    });
+    ctx.fillStyle = '#1B1B2F';
+    ctx.fillRect(bossBarX, bossBarY, bossBarW, bossBarH);
+    ctx.fillStyle = PALETTE.lethal;
+    ctx.fillRect(bossBarX, bossBarY, bossBarW * Math.max(0, world.boss.hp / world.boss.maxHp), bossBarH);
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(bossBarX, bossBarY, bossBarW, bossBarH);
+  }
+
   // CREDIT — bottom-left, arcade style.
   shadowed(ctx, () => {
     ctx.textAlign = 'left';
@@ -133,12 +174,12 @@ export function drawHud(ctx, world, variant) {
     ctx.fillText('CREDIT 00', 24, FIELD.height - 20);
   });
 
-  // Pause hint — bottom-right, so the key is findable mid-game.
+  // Cash-in + pause hints — bottom-right, so the keys are findable mid-game.
   shadowed(ctx, () => {
     ctx.textAlign = 'right';
     ctx.font = `bold ${Math.round(14 * scale)}px ${MONO}`;
     ctx.fillStyle = PALETTE.dim;
-    ctx.fillText('P — PAUSE', FIELD.width - 24, FIELD.height - 20);
+    ctx.fillText('C — CASH IN · P — PAUSE', FIELD.width - 24, FIELD.height - 20);
   });
 
   // Graze badge: big multiplier near the player while the chain is hot. Drawn high
@@ -169,6 +210,26 @@ export function drawHud(ctx, world, variant) {
     ctx.strokeText(`WAVE ${world.wave}`, FIELD.width / 2, FIELD.height * 0.32);
     ctx.fillStyle = PALETTE.text;
     ctx.fillText(`WAVE ${world.wave}`, FIELD.width / 2, FIELD.height * 0.32);
+    ctx.restore();
+  }
+
+  // Boss banner: the fight's arrival, bigger than a wave.
+  if (world.bossBanner > 0) {
+    const a = Math.min(1, world.bossBanner);
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.textAlign = 'center';
+    ctx.font = `bold ${Math.round(64 * scale)}px ${MONO}`;
+    ctx.lineWidth = 7;
+    ctx.strokeStyle = '#000000';
+    ctx.strokeText(`BOSS WAVE`, FIELD.width / 2, FIELD.height * 0.32);
+    ctx.fillStyle = '#FF5C8A';
+    ctx.fillText(`BOSS WAVE`, FIELD.width / 2, FIELD.height * 0.32);
+    ctx.font = `bold ${Math.round(22 * scale)}px ${MONO}`;
+    ctx.lineWidth = 5;
+    ctx.strokeText('THREE PHASES · DASH INTO IT TO WOUND IT', FIELD.width / 2, FIELD.height * 0.32 + 40 * scale);
+    ctx.fillStyle = PALETTE.text;
+    ctx.fillText('THREE PHASES · DASH INTO IT TO WOUND IT', FIELD.width / 2, FIELD.height * 0.32 + 40 * scale);
     ctx.restore();
   }
 
@@ -226,6 +287,8 @@ export function drawTitle(ctx, world, variant) {
     ctx.fillStyle = PALETTE.text;
     ctx.fillText('COLLECT BLUE EMBERS  ·  DODGE RED WRAITHS', FIELD.width / 2, FIELD.height * 0.38 + 92 * scale);
     ctx.fillText('GRAZE A WRAITH TO BUILD YOUR MULTIPLIER', FIELD.width / 2, FIELD.height * 0.38 + 124 * scale);
+    ctx.fillStyle = PALETTE.gold;
+    ctx.fillText('BOSS EVERY 3RD WAVE  ·  C CASHES IN YOUR CHARGE', FIELD.width / 2, FIELD.height * 0.38 + 156 * scale);
   });
   const blink = Math.floor(clockNow() / 500) % 2 === 0;
   if (blink) {
@@ -239,7 +302,7 @@ export function drawTitle(ctx, world, variant) {
     ctx.font = `${Math.round(17 * scale)}px ${MONO}`;
     ctx.fillStyle = PALETTE.dim;
     ctx.fillText('WASD / ARROWS — MOVE      SPACE / CLICK — DASH', FIELD.width / 2, FIELD.height * 0.38 + 224 * scale);
-    ctx.fillText('P — PAUSE', FIELD.width / 2, FIELD.height * 0.38 + 254 * scale);
+    ctx.fillText('C — CASH IN      P — PAUSE', FIELD.width / 2, FIELD.height * 0.38 + 254 * scale);
     if (world.score.best > 0) {
       ctx.fillText(`BEST  ${world.score.best}`, FIELD.width / 2, FIELD.height * 0.38 + 284 * scale);
     }

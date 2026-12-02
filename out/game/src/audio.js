@@ -83,6 +83,21 @@ export const sfx = {
     tone(392, 392, 0.12, 'square', 0.3);
     tone(523, 523, 0.16, 'square', 0.3, 0.12);
   },
+  boss() {
+    tone(110, 55, 0.5, 'sawtooth', 0.6);
+    tone(165, 82, 0.5, 'square', 0.3, 0.15);
+  },
+  cashin() {
+    tone(523, 523, 0.08, 'triangle', 0.5);
+    tone(659, 659, 0.08, 'triangle', 0.5, 0.07);
+    tone(784, 1046, 0.2, 'triangle', 0.5, 0.14);
+    noise(0.3, 0.4, 1200, 0.05);
+  },
+  bossDown() {
+    tone(440, 110, 0.5, 'sawtooth', 0.6);
+    noise(0.5, 0.6, 500);
+    tone(880, 1320, 0.25, 'triangle', 0.4, 0.2);
+  },
   start() {
     tone(262, 523, 0.14, 'triangle', 0.4);
     tone(523, 784, 0.14, 'triangle', 0.4, 0.1);

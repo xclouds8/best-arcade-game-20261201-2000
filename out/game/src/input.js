@@ -14,6 +14,7 @@ export function createInput(canvas, onConfirm, onDash, onPause) {
   let dashQueued = false;
   let confirmQueued = false;
   let pauseQueued = false;
+  let cashInQueued = false;
 
   function isMove(code) {
     return Object.prototype.hasOwnProperty.call(MOVE_KEYS, code);
@@ -27,6 +28,10 @@ export function createInput(canvas, onConfirm, onDash, onPause) {
     }
     if (e.code === 'KeyP') {
       if (!e.repeat) pauseQueued = true;
+      return;
+    }
+    if (e.code === 'KeyC') {
+      if (!e.repeat) cashInQueued = true;
       return;
     }
     if (e.code === 'Space') {
@@ -94,6 +99,12 @@ export function createInput(canvas, onConfirm, onDash, onPause) {
     takeConfirm() {
       if (!confirmQueued) return false;
       confirmQueued = false;
+      return true;
+    },
+    // Consume one queued cash-in (C key). Returns true when C was pressed.
+    takeCashIn() {
+      if (!cashInQueued) return false;
+      cashInQueued = false;
       return true;
     },
     // Called by the game loop so queued edges fire exactly once per frame.

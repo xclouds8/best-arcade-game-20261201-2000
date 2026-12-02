@@ -142,6 +142,18 @@ export function drawPlayer(ctx, p, variant) {
   ctx.fill();
   ctx.restore();
 
+  // Hitbox ring: a small white ring at the core marks the true hitbox, so a
+  // graze reads as a graze — the flame body is bigger than the part that dies.
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, 13, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+  ctx.fill();
+
   // Low-flame warning ring.
   if (fuel < 0.3) {
     ctx.strokeStyle = PALETTE.flameLow;

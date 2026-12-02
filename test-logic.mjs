@@ -3,6 +3,10 @@
 // (plain node works: ES modules, no browser globals touched in step paths).
 import { createWorld, resetWorld } from './game/src/world.js';
 import { stageShot } from './game/src/shots.js';
+import { spawnBoss, bossPhase } from './game/src/boss.js';
+import { spawnEmberPattern } from './game/src/patterns.js';
+import { makeRng } from './game/src/random.js';
+import { tryCashIn } from './game/src/world.js';
 
 let fails = 0;
 function check(name, ok, detail) {
@@ -24,11 +28,13 @@ check('cover: 4+ wraiths visible', world.wraiths.length >= 4, `wraiths=${world.w
 check('cover: dasher present', world.wraiths.some((w) => w.type === 'dasher'), world.wraiths.map((w) => w.type).join(','));
 check('cover: full 3 lives', world.player.lives === 3, `lives=${world.player.lives}`);
 
-// wave: dense late wave
+// wave: dense late boss wave — boss + bullets + wraiths, weaver in the mix
 r = stageShot('wave', world, 1);
 check('wave stages to play screen', r.screen === 'play', r.screen);
 check('wave: wave >= 5', world.wave >= 5, `wave=${world.wave}`);
-check('wave: dense wraiths', world.wraiths.length >= 9, `wraiths=${world.wraiths.length}`);
+check('wave: boss present', world.boss !== null);
+check('wave: bullets in the air', world.bullets.length >= 4, `bullets=${world.bullets.length}`);
+check('wave: wraiths present', world.wraiths.length >= 5, `wraiths=${world.wraiths.length}`);
 check('wave: dasher or weaver present', world.wraiths.some((w) => w.type !== 'chaser'), world.wraiths.map((w) => w.type).join(','));
 
 // over: careless pilot dies with a cause
@@ -60,6 +66,74 @@ check(
   wA.score.value === wB.score.value && Math.round(wA.player.x) === Math.round(wB.player.x) && Math.round(wA.player.y) === Math.round(wB.player.y),
   `A score=${wA.score.value} (${Math.round(wA.player.x)},${Math.round(wA.player.y)}) B score=${wB.score.value} (${Math.round(wB.player.x)},${Math.round(wB.player.y)})`,
 );
+
+// v3 — the boss cover: boss at phase 2, a bullet ring + spiral arm, full charge
+const wCover = createWorld(1);
+stageShot('cover', wCover, 10);
+check('cover v3: boss present', wCover.boss !== null, wCover.boss ? `phase ${wCover.boss.phase} hp ${wCover.boss.hp}` : 'no boss');
+check('cover v3: boss at phase 2', wCover.boss && wCover.boss.hp === wCover.boss.maxHp * 0.5, wCover.boss ? `hp=${wCover.boss.hp}/${wCover.boss.maxHp}` : '');
+check('cover v3: bullet ring + spiral visible', wCover.bullets.length >= 10, `bullets=${wCover.bullets.length}`);
+check('cover v3: charge meter full', wCover.charge >= 100, `charge=${wCover.charge}`);
+check('cover v3: ember ring in lower field', wCover.embers.some((e) => e.x > 820 && e.y > 420), `embers=${wCover.embers.length}`);
+
+// v3 — wave shot is a boss wave
+const wWave = createWorld(1);
+stageShot('wave', wWave, 1);
+check('wave v3: boss wave 6', wWave.wave === 6 && wWave.boss !== null, `wave=${wWave.wave} boss=${wWave.boss !== null}`);
+
+// v3 — boss phases by HP
+const bossT = spawnBoss(makeRng(99));
+check('boss: phase 1 at full HP', bossPhase(bossT) === 1, `hp=${bossT.hp}`);
+bossT.hp = bossT.maxHp * 0.5;
+check('boss: phase 2 at half HP', bossPhase(bossT) === 2, `hp=${bossT.hp}`);
+bossT.hp = bossT.maxHp * 0.2;
+check('boss: phase 3 at low HP', bossPhase(bossT) === 3, `hp=${bossT.hp}`);
+
+// v3 — cash-in: full meter clears bullets, pays, empties
+const wCash = createWorld(3);
+resetWorld(wCash, 3);
+wCash.charge = 100;
+wCash.bullets.push({ x: 600, y: 300, vx: 0, vy: 0, r: 9, life: 6, grazedAt: -99 });
+wCash.bullets.push({ x: 700, y: 300, vx: 0, vy: 0, r: 9, life: 6, grazedAt: -99 });
+const scoreBefore = wCash.score.value;
+const cashed = tryCashIn(wCash);
+check('cash-in: fires at full charge', cashed === true);
+check('cash-in: bullets cleared', wCash.bullets.length === 0, `bullets=${wCash.bullets.length}`);
+check('cash-in: score paid', wCash.score.value > scoreBefore, `${scoreBefore} -> ${wCash.score.value}`);
+check('cash-in: meter emptied', wCash.charge === 0, `charge=${wCash.charge}`);
+wCash.charge = 50;
+check('cash-in: refuses below full', tryCashIn(wCash) === false);
+
+// v3 — cash-in wounds the boss; dashing into the boss wounds it too
+const wBoss = createWorld(4);
+resetWorld(wBoss, 4);
+wBoss.wave = 3;
+stepWorld(wBoss, { x: 0, y: 0 }, null, 1 / 60, true);
+check('boss: spawns on a boss wave', wBoss.boss !== null);
+const bossHp0 = wBoss.boss.hp;
+wBoss.charge = 100;
+tryCashIn(wBoss);
+check('cash-in: boss takes damage', wBoss.boss.hp === bossHp0 - 20, `${bossHp0} -> ${wBoss.boss.hp}`);
+wBoss.player.dashTime = 0.1;
+wBoss.player.x = wBoss.boss.x;
+wBoss.player.y = wBoss.boss.y;
+wBoss.player.invuln = 0;
+const bossHp1 = wBoss.boss.hp;
+stepWorld(wBoss, { x: 0, y: 0 }, null, 1 / 60, true);
+check('dash-hit: boss takes damage, player unhurt', wBoss.boss.hp === bossHp1 - 10 && wBoss.player.lives === 3, `hp ${bossHp1} -> ${wBoss.boss.hp} lives=${wBoss.player.lives}`);
+
+// v3 — ember patterns are coherent shapes, not scattered dots
+const wPat = createWorld(5);
+wPat.embers.length = 0;
+const placed = spawnEmberPattern(wPat);
+let maxPair = 0;
+for (let i = 0; i < wPat.embers.length; i += 1) {
+  for (let j = i + 1; j < wPat.embers.length; j += 1) {
+    maxPair = Math.max(maxPair, Math.hypot(wPat.embers[i].x - wPat.embers[j].x, wPat.embers[i].y - wPat.embers[j].y));
+  }
+}
+check('pattern: one shape of 5-8 embers', placed >= 5 && placed <= 8, `placed=${placed}`);
+check('pattern: coherent cluster, not scattered', maxPair < 340, `max pairwise=${Math.round(maxPair)}`);
 
 // live loop sanity: 60s of brave play never throws, flame drains, embers refill
 resetWorld(world, 7);

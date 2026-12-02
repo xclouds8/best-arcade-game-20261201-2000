@@ -28,8 +28,10 @@ export function spawnWraith(rng, type, wave, player) {
     if (dist(x, y, player.x, player.y) > 280) break;
   }
   const spec = WRAITH[type];
+  const id = nextId;
+  nextId += 1;
   return {
-    id: nextId,
+    id,
     type,
     x,
     y,

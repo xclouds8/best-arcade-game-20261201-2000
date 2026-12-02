@@ -66,6 +66,49 @@ export const WAVE = {
   baseWraiths: 4,
   maxWraiths: 14,
   clearBonus: 100,
+  bossEvery: 3, // every 3rd wave is a boss wave
+  bossWraithCap: 5, // regular wraiths stay few while the boss is up
+};
+
+// The boss: one big wraith with a health bar and three phases. It arrives on
+// every 3rd wave and is the fight the whole run builds toward.
+export const BOSS = {
+  radius: 64,
+  hp: 60,
+  ringBullets: 14,
+  ringIntervalSec: 2.4,
+  ringSpeed: 150,
+  spiralIntervalSec: 0.14,
+  spiralArms: 2,
+  spiralStep: 0.32,
+  aimedIntervalSec: 1.6,
+  aimedShots: 3,
+  aimedSpread: 0.18,
+  speed: [55, 85, 110], // per phase 1/2/3
+  dashHitDamage: 10, // dashing into the boss hurts it
+  cashInDamage: 20, // a full charge cashed in hurts it more
+  killBonus: 500,
+};
+
+// Boss bullets: slow pink orbs, telegraphed by the ring/spiral they arrive in.
+// A bullet that only just misses you is a graze, same as a wraith.
+export const BULLET = {
+  radius: 9,
+  speed: 150,
+  lifeSec: 6,
+  grazeDist: 78,
+  hitDist: 34,
+};
+
+// Charge: grazes and embers fill the meter; C cashes it in for a score bomb
+// that clears every bullet and wounds the boss.
+export const CHARGE = {
+  max: 100,
+  perGraze: 12,
+  perBulletGraze: 6,
+  perEmber: 2,
+  perRiskyEmber: 4,
+  cashInBase: 250,
 };
 
 export const WRAITH = {

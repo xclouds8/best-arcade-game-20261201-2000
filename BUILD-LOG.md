@@ -241,3 +241,42 @@ Staging-only change in `game/src/shots.js` (cover path), on top of v2:
 - Re-rendered on vps Chromium (seed 10, wave 3, score 1850, 7 wraiths,
   22 embers, 3 lives): `screenshots/1-cover.png` 165,558 B (cap 256 KiB).
   Logic test still 22/22 PASS (cover deterministic, player at 486,475).
+
+## v3 — boss fight + charge cash-in + patterned embers (coordinator, 2 Des ~13:30–14:00 WIB)
+
+The v2b duel gap was structural, not staging (Claude vs GRAZE LINE 0.25):
+three-phase boss, readable bullet rings, charge cash-in meter, patterned
+embers. v3 closes all four, keeping everything v2/v2b added.
+
+- **Boss** (`game/src/boss.js`, new): crowned wraith, HP 60, arrives every 3rd
+  wave with a BOSS WAVE banner. Phase 1: radial ring bursts (14 bullets);
+  phase 2: twin-arm spiral streams; phase 3: aimed 3-shot fans + rings.
+  Dash into it to wound it (-10); a full charge cashed in wounds it more
+  (-20). Boss down pays +500 and drops a ring of 8 embers. Boss label + HP
+  bar above it, flipping below when the boss is high so it never collides
+  with the HUD boss bar.
+- **Charge / cash-in** (`world.js`, `hud.js`, `input.js`): grazes (+12, bullet
+  grazes +6) and embers (+2, risky +4) fill a CHARGE meter under STREAK; at
+  100% the HUD flashes "C — CASH IN!". C detonates a shockwave: clears every
+  bullet, pays 250 x graze multiplier, brief invulnerability.
+- **Patterned embers** (`game/src/patterns.js`, new): embers arrive in rings,
+  lines, arcs and crosses — routes to fly, not scattered dots. The cover
+  shows a ring in the lower-right field.
+- **Hitbox ring** (`player.js`): small white ring + dot at the flame's core,
+  the true hitbox, so grazes read as grazes.
+- **Fix:** wraith ids are now unique (`enemy.js` increments `nextId` — the
+  v2b stacking bug is gone at the source).
+- **Shots:** cover is seed 10, wave 3 — boss at phase 2 (HP 30/60) upper-right
+  with a 14-bullet ring + 5-bullet spiral arm, charge full, x4 GRAZE badge,
+  31 embers. Wave shot is wave 6 (boss wave) with floaters cleared and the
+  player pulled clear of the boss. Title names the boss + cash-in.
+- **Verification:** `node test-logic.mjs` ALL PASS (40 checks: boss phases,
+  cash-in clears/pays/wounds, dash-hit wounds, pattern coherence, cover has
+  boss + 19 bullets + charge 100). Build 2x byte-identical. Dossier
+  1,223,783 B (cap 1.5 MiB); game/ 14 files, 83,284 B; screenshots all
+  ≤256 KiB (240,863 / 258,937 / 178,025 / 174,429 B).
+- **Pending at commit time:** vps playtest was cut off mid-run by an MCP
+  failure (shots re-rendered fine, playtest outcome unknown — re-run after
+  the vps hibernate/resume); the re-rendered wave shot (floaters cleared,
+  player nudged) is on the vps and still needs pulling; duels (Claude +
+  Infinall) wait on the parent's CDP-restart signal.

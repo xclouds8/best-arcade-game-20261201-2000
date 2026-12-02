@@ -2,7 +2,7 @@
 // the fixed-step loop, URL staging (?shot=cover|wave|over|title&seed=N&variant=a|b),
 // and the window.EMBER handle the playtest drives.
 import { FIELD, STEP, renderClock } from './config.js';
-import { createWorld, drawWorld, resetWorld, stepWorld } from './world.js';
+import { createWorld, drawWorld, resetWorld, stepWorld, tryCashIn } from './world.js';
 import { drawPlayer, tryDash } from './player.js';
 import { drawGameOver, drawHud, drawPaused, drawTitle } from './hud.js';
 import { createInput } from './input.js';
@@ -125,6 +125,7 @@ function frame(now) {
   }
   input.pump();
   if (game.screen === 'play') {
+    if (input.takeCashIn()) tryCashIn(world);
     acc += dt;
     while (acc >= STEP) {
       acc -= STEP;
@@ -198,6 +199,9 @@ window.EMBER = {
       over: world.over,
       cause: world.deathCause,
       best: game.best,
+      charge: Math.round(world.charge),
+      boss: world.boss ? { phase: world.boss.phase, hp: world.boss.hp } : null,
+      bullets: world.bullets.length,
       time: Math.round(world.time * 10) / 10,
     };
   },

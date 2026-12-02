@@ -4,6 +4,9 @@
 // Shots: cover (near-miss moment), wave (dense late wave), over (game over), title.
 import { FIELD, FLAME, GRAZE, STEP } from './config.js';
 import { EVENT_GRAZE, EVENT_OVER, resetWorld, stepWorld } from './world.js';
+import { fireRing } from './boss.js';
+import { spawnWraith } from './enemy.js';
+import { spawnEmberRingAt } from './patterns.js';
 import { dist } from './random.js';
 
 export const SCREEN_TITLE = 'title';
@@ -43,6 +46,27 @@ function autopilot(world, nerve) {
       const push = (1 - d / margin) * (1.6 - nerve * 0.9);
       mx += ((p.x - w.x) / d) * push;
       my += ((p.y - w.y) / d) * push;
+    }
+  }
+  // Repulsion from the boss and its bullets, same nerve scaling: the pilot
+  // survives boss waves instead of flying straight into a ring.
+  if (world.boss) {
+    const b = world.boss;
+    const d = dist(b.x, b.y, p.x, p.y);
+    const bm = 220 - nerve * 90;
+    if (d < bm && d > 1) {
+      const push = (1 - d / bm) * (1.6 - nerve * 0.9);
+      mx += ((p.x - b.x) / d) * push;
+      my += ((p.y - b.y) / d) * push;
+    }
+  }
+  for (const bl of world.bullets) {
+    const d = dist(bl.x, bl.y, p.x, p.y);
+    const um = 80 - nerve * 30;
+    if (d < um && d > 1) {
+      const push = (1 - d / um) * (1.4 - nerve * 0.8);
+      mx += ((p.x - bl.x) / d) * push;
+      my += ((p.y - bl.y) / d) * push;
     }
   }
   const len = Math.hypot(mx, my);
@@ -98,10 +122,24 @@ export function stageShot(name, world, seed = 1) {
     return { screen: SCREEN_TITLE };
   }
   if (name === 'wave') {
-    // Jump straight to a late, dense wave, then let the pilot survive in it.
-    world.wave = 5;
+    // Jump straight to a late boss wave, then let the pilot survive in it.
+    world.wave = 6;
     world.waveT = 0;
     runSim(world, 14, 0.3);
+    // Boss waves cap regular wraiths, so the top-up never adds a weaver:
+    // guarantee one so the late wave shows the full threat mix.
+    if (!world.wraiths.some((w) => w.type !== 'chaser')) {
+      world.wraiths[world.wraiths.length - 1] = spawnWraith(world.rng, 'weaver', world.wave, world.player);
+    }
+    // Clean still: stale score popups cleared, and the player pulled clear of
+    // the boss so the frame reads as a fight, not a pile-up.
+    world.score.floaters = [];
+    if (world.boss && dist(world.boss.x, world.boss.y, world.player.x, world.player.y) < 200) {
+      world.player.x = Math.max(80, world.boss.x - 380);
+      world.player.y = Math.min(FIELD.height - 80, world.boss.y + 240);
+      world.player.vx = 0;
+      world.player.vy = 0;
+    }
     reviveForStill(world);
     return { screen: SCREEN_PLAY };
   }
@@ -155,6 +193,11 @@ export function stageShot(name, world, seed = 1) {
     }
     world.player.y = Math.max(world.player.y, FIELD.height * 0.55);
   }
+  // A dasher in the cover field: boss waves cap wraiths at 5, so the top-up
+  // never adds one — guarantee it here, before the repose spreads them.
+  if (!world.wraiths.some((w) => w.type === 'dasher')) {
+    world.wraiths[world.wraiths.length - 1] = spawnWraith(world.rng, 'dasher', 3, world.player);
+  }
   // Readability repose (v2b): the sim leaves the player buried in a wraith
   // cluster with stale score popups piled on top of it, so the cover reads as
   // clutter, not a near-miss. Repose the same real state for a clean frame:
@@ -190,6 +233,43 @@ export function stageShot(name, world, seed = 1) {
   world.player.grazeChain = 2;
   world.player.grazeTimer = GRAZE.chainWindowSec;
   world.grazeFlash = 0.9;
+  // v3 — the boss fight, staged as a real state: the boss at phase 2 in the
+  // upper-right with a bullet ring already spread around it and a spiral arm
+  // arcing out, the charge meter full ("C — CASH IN!"), and a ring of embers
+  // in the open lower-right field. Same repose philosophy as v2b: positions
+  // are set, everything drawn is a real entity in the world.
+  const boss = world.boss;
+  if (boss) {
+    boss.hp = boss.maxHp * 0.5;
+    boss.phase = 2;
+    boss.x = 880;
+    boss.y = 210;
+    boss.vx = 0;
+    boss.vy = 0;
+    world.bullets.length = 0;
+    fireRing(world, boss, 14, 150);
+    // Pre-advance the ring so it reads as a ring, not a point.
+    for (const b of world.bullets) {
+      b.x += b.vx * 0.8;
+      b.y += b.vy * 0.8;
+    }
+    // A spiral arm arcing out from the boss: five more bullets, wider out.
+    for (let i = 0; i < 5; i += 1) {
+      const a = Math.PI * 0.15 + i * 0.22;
+      const rr = 190 + i * 22;
+      world.bullets.push({
+        x: boss.x + Math.cos(a) * rr,
+        y: boss.y + Math.sin(a) * rr,
+        vx: Math.cos(a) * 150,
+        vy: Math.sin(a) * 150,
+        r: 9,
+        life: 6,
+        grazedAt: -99,
+      });
+    }
+  }
+  world.charge = 100;
+  spawnEmberRingAt(world, 950, 540);
   // Fresh-run cover: all three lives lit, flame full, no matter what the sim cost.
   reviveForStill(world);
   return { screen: SCREEN_PLAY };
