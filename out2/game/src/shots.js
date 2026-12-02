@@ -155,6 +155,41 @@ export function stageShot(name, world, seed = 1) {
     }
     world.player.y = Math.max(world.player.y, FIELD.height * 0.55);
   }
+  // Readability repose (v2b): the sim leaves the player buried in a wraith
+  // cluster with stale score popups piled on top of it, so the cover reads as
+  // clutter, not a near-miss. Repose the same real state for a clean frame:
+  // player in open space lower-left, ONE wraith at graze distance up-right,
+  // the rest spread over the right half, stale floaters cleared. The badge
+  // (drawn 132px above the player) then sits in open field.
+  const px = FIELD.width * 0.38;
+  const py = FIELD.height * 0.66;
+  world.player.x = px;
+  world.player.y = py;
+  world.player.vx = 0;
+  world.player.vy = 0;
+  const near = world.nearest || world.wraiths[0];
+  if (near) {
+    const a = -Math.PI / 4;
+    near.x = px + Math.cos(a) * (GRAZE.dist - 6);
+    near.y = py + Math.sin(a) * (GRAZE.dist - 6);
+    near.vx = -Math.cos(a) * 200;
+    near.vy = -Math.sin(a) * 200;
+    world.nearest = near;
+  }
+  // NB: wraith ids are NOT unique (enemy.js never increments nextId), so
+  // spread by loop index, not by id — id-based positions stack all wraiths
+  // on one spot.
+  let ri = 0;
+  for (const w of world.wraiths) {
+    if (w === near) continue;
+    w.x = 720 + (ri % 3) * 160;
+    w.y = 180 + (ri % 4) * 120;
+    ri += 1;
+  }
+  world.score.floaters = [];
+  world.player.grazeChain = 2;
+  world.player.grazeTimer = GRAZE.chainWindowSec;
+  world.grazeFlash = 0.9;
   // Fresh-run cover: all three lives lit, flame full, no matter what the sim cost.
   reviveForStill(world);
   return { screen: SCREEN_PLAY };

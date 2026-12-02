@@ -225,3 +225,19 @@ readable. Seeds 19/26 kept in `work/review/` as `v2-cover-19/26.png`.
   playtest plays fine.
 - `sweep-cover-v2.mjs` + `shot-cover.mjs`/`shot-title.mjs` are dev tooling
   (repo root / work dir); not part of game/ or the dossier.
+
+## v2b — cover readability repose (coordinator, 2 Des ~13:00 WIB)
+
+Staging-only change in `game/src/shots.js` (cover path), on top of v2:
+- Clear stale score floaters before the frame (`world.score.floaters = []`) —
+  removes the overlapping +200/+50/+10 spam Claude flagged in the v2 duel.
+- Repose the same real state: player to open space lower-left (486,475), ONE
+  wraith at graze distance up-right (-45 deg), the other 6 spread over the
+  right half by loop index. Graze badge (grazeChain 2, grazeFlash 0.9) then
+  sits in open field, 132px above a clearly visible player.
+- Bug found by the first re-render: wraith ids are NOT unique (enemy.js never
+  increments `nextId`) — id-based spread stacked 5 wraiths on (880,300) and
+  only one rendered. Spread is by loop index instead. Game code untouched.
+- Re-rendered on vps Chromium (seed 10, wave 3, score 1850, 7 wraiths,
+  22 embers, 3 lives): `screenshots/1-cover.png` 165,558 B (cap 256 KiB).
+  Logic test still 22/22 PASS (cover deterministic, player at 486,475).
