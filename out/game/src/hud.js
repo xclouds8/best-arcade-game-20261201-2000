@@ -1,6 +1,6 @@
 // HUD and screens: score, wave, lives, flame meter, credit, banners, title and game-over.
 // The HUD is drawn on EVERY gameplay frame, so every screenshot carries the full state.
-import { FIELD, FLAME, PALETTE, PLAYER, clockNow } from './config.js';
+import { FIELD, FLAME, PALETTE, PLAYER, WAVE, clockNow } from './config.js';
 import { drawFloaters, multLabel } from './score.js';
 
 const MONO = `'Courier New', monospace`;
@@ -65,6 +65,21 @@ export function drawHud(ctx, world, variant) {
     ctx.fillText('FLAME', barX, barY + barH + 17 * scale);
   });
 
+  // STREAK — the live graze chain, always on screen so the risk system reads
+  // even between badge flashes: x1 at rest, x2 / x4 / x8 while the chain is hot.
+  shadowed(ctx, () => {
+    ctx.textAlign = 'left';
+    ctx.font = `bold ${Math.round(15 * scale)}px ${MONO}`;
+    ctx.fillStyle = p.grazeChain > 0 ? PALETTE.gold : PALETTE.dim;
+    ctx.fillText(
+      p.grazeChain > 0
+        ? `STREAK ${multLabel(p.grazeChain)} · ${p.grazeChain} GRAZE${p.grazeChain > 1 ? 'S' : ''}`
+        : 'STREAK x1',
+      barX,
+      barY + barH + 42 * scale,
+    );
+  });
+
   // WAVE — top-center.
   shadowed(ctx, () => {
     ctx.textAlign = 'center';
@@ -72,6 +87,19 @@ export function drawHud(ctx, world, variant) {
     ctx.fillStyle = PALETTE.text;
     ctx.fillText(`WAVE ${world.wave}`, FIELD.width / 2, 46 * scale);
   });
+
+  // WAVE PROGRESS — bar under the wave number: fills as the next wave approaches.
+  const progW = 170 * scale;
+  const progH = 8 * scale;
+  const progX = FIELD.width / 2 - progW / 2;
+  const progY = 56 * scale;
+  ctx.fillStyle = '#1B1B2F';
+  ctx.fillRect(progX, progY, progW, progH);
+  ctx.fillStyle = PALETTE.gold;
+  ctx.fillRect(progX, progY, progW * Math.min(1, world.waveT / WAVE.seconds), progH);
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(progX, progY, progW, progH);
 
   // LIVES — flame icons, top-right.
   for (let i = 0; i < FLAME.lives; i += 1) {
@@ -105,6 +133,14 @@ export function drawHud(ctx, world, variant) {
     ctx.fillText('CREDIT 00', 24, FIELD.height - 20);
   });
 
+  // Pause hint — bottom-right, so the key is findable mid-game.
+  shadowed(ctx, () => {
+    ctx.textAlign = 'right';
+    ctx.font = `bold ${Math.round(14 * scale)}px ${MONO}`;
+    ctx.fillStyle = PALETTE.dim;
+    ctx.fillText('P — PAUSE', FIELD.width - 24, FIELD.height - 20);
+  });
+
   // Graze badge: big multiplier near the player while the chain is hot. Drawn high
   // above the player so it never covers the nearest wraith (which hunts from ~80px).
   if (p.grazeChain > 0 && world.grazeFlash > 0) {
@@ -112,7 +148,7 @@ export function drawHud(ctx, world, variant) {
     ctx.save();
     ctx.globalAlpha = a;
     ctx.textAlign = 'center';
-    ctx.font = `bold ${Math.round(30 * scale)}px ${MONO}`;
+    ctx.font = `bold ${Math.round(42 * scale)}px ${MONO}`;
     ctx.lineWidth = 5;
     ctx.strokeStyle = '#000000';
     ctx.strokeText(`${multLabel(p.grazeChain)} GRAZE`, p.x, p.y - 132);
@@ -203,9 +239,38 @@ export function drawTitle(ctx, world, variant) {
     ctx.font = `${Math.round(17 * scale)}px ${MONO}`;
     ctx.fillStyle = PALETTE.dim;
     ctx.fillText('WASD / ARROWS — MOVE      SPACE / CLICK — DASH', FIELD.width / 2, FIELD.height * 0.38 + 224 * scale);
+    ctx.fillText('P — PAUSE', FIELD.width / 2, FIELD.height * 0.38 + 254 * scale);
     if (world.score.best > 0) {
-      ctx.fillText(`BEST  ${world.score.best}`, FIELD.width / 2, FIELD.height * 0.38 + 254 * scale);
+      ctx.fillText(`BEST  ${world.score.best}`, FIELD.width / 2, FIELD.height * 0.38 + 284 * scale);
     }
+  });
+}
+
+// Pause overlay: the frozen game behind, PAUSED big, resume key named.
+export function drawPaused(ctx, world, variant) {
+  const scale = variant === 'b' ? 1.25 : 1;
+  void world;
+  ctx.fillStyle = 'rgba(10,10,18,0.6)';
+  ctx.fillRect(0, 0, FIELD.width, FIELD.height);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  shadowed(ctx, () => {
+    ctx.font = `900 ${Math.round(72 * scale)}px ${SANS}`;
+    ctx.fillStyle = PALETTE.text;
+    ctx.fillText('PAUSED', FIELD.width / 2, FIELD.height * 0.42);
+  });
+  const blink = Math.floor(clockNow() / 500) % 2 === 0;
+  if (blink) {
+    shadowed(ctx, () => {
+      ctx.font = `bold ${Math.round(24 * scale)}px ${MONO}`;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText('PRESS P TO RESUME', FIELD.width / 2, FIELD.height * 0.42 + 56 * scale);
+    });
+  }
+  shadowed(ctx, () => {
+    ctx.font = `${Math.round(17 * scale)}px ${MONO}`;
+    ctx.fillStyle = PALETTE.dim;
+    ctx.fillText('WASD / ARROWS — MOVE      SPACE / CLICK — DASH', FIELD.width / 2, FIELD.height * 0.42 + 104 * scale);
   });
 }
 

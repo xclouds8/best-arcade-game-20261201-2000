@@ -2,7 +2,7 @@
 // a fresh world for a fixed number of steps, steered by a simple autopilot, so the frame
 // is what a short game really looks like and the same seed always gives the same frame.
 // Shots: cover (near-miss moment), wave (dense late wave), over (game over), title.
-import { FIELD, GRAZE, STEP } from './config.js';
+import { FIELD, FLAME, GRAZE, STEP } from './config.js';
 import { EVENT_GRAZE, EVENT_OVER, resetWorld, stepWorld } from './world.js';
 import { dist } from './random.js';
 
@@ -65,6 +65,20 @@ function nearestWraithDist(world) {
   return best;
 }
 
+/** A gameplay still must show a live player: revive a pilot that died mid-sim
+ *  (fresh run: full lives, full flame) so the frame never shows a corpse. */
+function reviveForStill(world) {
+  const p = world.player;
+  p.dead = false;
+  world.over = false;
+  world.deathCause = '';
+  world.freezeT = 0;
+  world.killer = null;
+  p.lives = FLAME.lives;
+  p.flame = FLAME.max;
+  p.invuln = 0;
+}
+
 /** Set `world` to the named scene and return the screen to draw over it. */
 export function stageShot(name, world, seed = 1) {
   resetWorld(world, seed, name === 'cover');
@@ -75,13 +89,20 @@ export function stageShot(name, world, seed = 1) {
     for (const w of world.wraiths) {
       if (w.x > 280 && w.x < 1000 && w.y > 150 && w.y < 540) w.y = 600 + (w.id % 3) * 25;
     }
+    // Park the keeper's flame bottom-left, clear of every centred text line.
+    world.player.x = 170;
+    world.player.y = 620;
+    world.player.vx = 0;
+    world.player.vy = 0;
+    reviveForStill(world);
     return { screen: SCREEN_TITLE };
   }
   if (name === 'wave') {
     // Jump straight to a late, dense wave, then let the pilot survive in it.
     world.wave = 5;
     world.waveT = 0;
-    runSim(world, 14, 0.35);
+    runSim(world, 14, 0.3);
+    reviveForStill(world);
     return { screen: SCREEN_PLAY };
   }
   if (name === 'over') {
@@ -101,8 +122,12 @@ export function stageShot(name, world, seed = 1) {
     world.score.floaters = [];
     return { screen: SCREEN_OVER };
   }
-  // cover (default): brave pilot hunts grazes; stop just after a graze, with the
-  // wraith still close, the multiplier badge lit and the player in the lower third.
+  // cover (default): brave pilot hunts grazes at wave 3 — dashers are in the
+  // field, so the frame shows the full threat mix. Stop just after a graze,
+  // with the wraith still close, the multiplier badge lit and the player in
+  // the lower third.
+  world.wave = 3;
+  world.waveT = 0;
   let stopped = false;
   runSim(world, 45, 1.0, (w, events) => {
     // Only accept a graze once the run has some history behind it (score built,
@@ -130,6 +155,8 @@ export function stageShot(name, world, seed = 1) {
     }
     world.player.y = Math.max(world.player.y, FIELD.height * 0.55);
   }
+  // Fresh-run cover: all three lives lit, flame full, no matter what the sim cost.
+  reviveForStill(world);
   return { screen: SCREEN_PLAY };
 }
 

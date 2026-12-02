@@ -23,7 +23,7 @@ export const PALETTE = {
 };
 
 export const PLAYER = {
-  radius: 24,
+  radius: 36,
   speed: 340,
   accel: 2600,
   friction: 2200,
@@ -44,15 +44,15 @@ export const FLAME = {
 };
 
 export const EMBER = {
-  radius: 11,
+  radius: 12,
   value: 10,
-  targetCount: 9,
-  riskDist: 130,
+  targetCount: 22,
+  riskDist: 150,
   riskMult: 2,
 };
 
 export const GRAZE = {
-  dist: 84,
+  dist: 100,
   hitDist: 42,
   chainWindowSec: 4,
   award: 25,
@@ -63,15 +63,15 @@ export const MULT_STEPS = [1, 2, 4, 8];
 
 export const WAVE = {
   seconds: 22,
-  baseWraiths: 2,
-  maxWraiths: 12,
+  baseWraiths: 4,
+  maxWraiths: 14,
   clearBonus: 100,
 };
 
 export const WRAITH = {
-  chaser: { radius: 22, speed: 95, speedPerWave: 10 },
-  dasher: { radius: 20, speed: 70, stalkSec: 1.6, telegraphSec: 0.5, lungeSpeed: 520, lungeSec: 0.35, recoverSec: 0.8 },
-  weaver: { radius: 20, speed: 120, speedPerWave: 8, wobbleHz: 2.2, wobbleAmp: 140 },
+  chaser: { radius: 30, speed: 95, speedPerWave: 10 },
+  dasher: { radius: 28, speed: 70, stalkSec: 1.6, telegraphSec: 0.5, lungeSpeed: 520, lungeSec: 0.35, recoverSec: 0.8 },
+  weaver: { radius: 28, speed: 120, speedPerWave: 8, wobbleHz: 2.2, wobbleAmp: 140 },
 };
 
 export const DEATH_FREEZE_MS = 200;

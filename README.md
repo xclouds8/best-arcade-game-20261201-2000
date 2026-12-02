@@ -26,18 +26,21 @@ WebAudio synth SFX, all art drawn in canvas.
 Graze a wraith (near-miss) to build a x2 / x4 / x8 multiplier. SPACE or click to
 dash. Embers near a wraith pay double.
 
-- Move: WASD / arrow keys · Dash: SPACE / click · Start & restart: SPACE
+- Move: WASD / arrow keys · Dash: SPACE / click · Start & restart: SPACE · Pause: P
 - Waves escalate every 22s; dashers (telegraphed lunge) join from wave 3, weavers
   from wave 5. Death freezes 200ms with the killer outlined and the cause named
   ("STRUCK BY DASHER"), then SPACE restarts instantly.
-- HUD on every frame: SCORE (top-left), WAVE (top-center), LIVES as flame icons
-  (top-right), flame meter, dash readiness, CREDIT counter.
+- HUD on every frame: SCORE (top-left), WAVE (top-center) with a progress bar to
+  the next wave, LIVES as flame icons (top-right), flame meter, a STREAK counter
+  for the live graze chain, dash readiness, CREDIT counter, P — PAUSE footer.
+  Best score persists in localStorage and shows on the title and game-over screens.
 
 ## Screenshots (deterministic staging)
 
 `game/src/shots.js` plays the real rules forward from a seed:
 `?shot=cover|wave|over|title&seed=1` (+ `&variant=b` for the high-contrast
-dusk-forward cover pass). See `shots.json`.
+dusk-forward cover pass). The cover is seed 10 at wave 3 (dashers in the field,
+full 3 lives). See `shots.json`.
 
 ## Build the entry dossier
 
@@ -57,9 +60,9 @@ game/
     player.js   flame keeper: move, dash, flame-as-life
     enemy.js    wraith types (chaser / dasher / weaver) + telegraphs
     score.js    points, risk bonus, floaters
-    hud.js      HUD, title screen, game-over screen
+    hud.js      HUD, title screen, game-over screen, pause overlay
     audio.js    WebAudio synth SFX
-    input.js    keyboard + pointer
+    input.js    keyboard + pointer, incl. P pause
     shots.js    deterministic ?shot= staging
-    main.js     screen state machine + fixed-step loop
+    main.js     screen state machine + fixed-step loop + persistent best
 ```

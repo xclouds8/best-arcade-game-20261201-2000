@@ -8,11 +8,12 @@ const MOVE_KEYS = {
   KeyD: [1, 0], ArrowRight: [1, 0],
 };
 
-export function createInput(canvas, onConfirm, onDash) {
+export function createInput(canvas, onConfirm, onDash, onPause) {
   const held = new Set();
   const pointer = { x: 0, y: 0, down: false };
   let dashQueued = false;
   let confirmQueued = false;
+  let pauseQueued = false;
 
   function isMove(code) {
     return Object.prototype.hasOwnProperty.call(MOVE_KEYS, code);
@@ -22,6 +23,10 @@ export function createInput(canvas, onConfirm, onDash) {
     if (isMove(e.code)) {
       held.add(e.code);
       e.preventDefault();
+      return;
+    }
+    if (e.code === 'KeyP') {
+      if (!e.repeat) pauseQueued = true;
       return;
     }
     if (e.code === 'Space') {
@@ -100,6 +105,10 @@ export function createInput(canvas, onConfirm, onDash) {
       if (confirmQueued) {
         confirmQueued = false;
         onConfirm();
+      }
+      if (pauseQueued) {
+        pauseQueued = false;
+        if (onPause) onPause();
       }
     },
   };

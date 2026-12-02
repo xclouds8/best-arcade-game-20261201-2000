@@ -4,10 +4,30 @@
 import { FIELD, STEP, renderClock } from './config.js';
 import { createWorld, drawWorld, resetWorld, stepWorld } from './world.js';
 import { drawPlayer, tryDash } from './player.js';
-import { drawGameOver, drawHud, drawTitle } from './hud.js';
+import { drawGameOver, drawHud, drawPaused, drawTitle } from './hud.js';
 import { createInput } from './input.js';
 import { sfx, unlockAudio } from './audio.js';
 import { stageShot } from './shots.js';
+
+// Persistent best: the best score survives across sessions in localStorage.
+// Guarded — a context without storage (or with it blocked) just plays session-only.
+const BEST_KEY = 'ember-run-best';
+function loadBest() {
+  try {
+    const raw = window.localStorage.getItem(BEST_KEY);
+    const n = raw === null ? 0 : parseInt(raw, 10);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  } catch {
+    return 0;
+  }
+}
+function saveBest(value) {
+  try {
+    window.localStorage.setItem(BEST_KEY, String(value));
+  } catch {
+    // No storage available: the run still counts, it just is not remembered.
+  }
+}
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -27,9 +47,10 @@ const game = {
   screen: 'title',
   variant,
   world,
-  best: 0,
+  best: loadBest(),
   staged,
 };
+world.score.best = game.best;
 
 let stagedScreen = 'title';
 if (staged) {
@@ -38,6 +59,7 @@ if (staged) {
   stagedScreen = stagedResult.screen;
   game.screen = stagedScreen;
   if (stagedScreen === 'over') game.best = world.score.value;
+  world.score.best = game.best;
 }
 
 function startGame() {
@@ -72,15 +94,22 @@ function onDash(point) {
   }
 }
 
-const input = createInput(canvas, onConfirm, onDash);
+function onPause() {
+  if (game.staged) return; // staged frames are stills; they never pause
+  if (game.screen === 'play') game.screen = 'paused';
+  else if (game.screen === 'paused') game.screen = 'play';
+}
+
+const input = createInput(canvas, onConfirm, onDash, onPause);
 
 function render() {
   ctx.clearRect(0, 0, FIELD.width, FIELD.height);
   drawWorld(ctx, world, variant);
   if (!world.player.dead || world.freezeT > 0) drawPlayer(ctx, world.player, variant);
-  if (game.screen === 'play' || game.screen === 'over') drawHud(ctx, world, variant);
+  if (game.screen === 'play' || game.screen === 'over' || game.screen === 'paused') drawHud(ctx, world, variant);
   if (game.screen === 'title') drawTitle(ctx, world, variant);
   if (game.screen === 'over') drawGameOver(ctx, world, variant);
+  if (game.screen === 'paused') drawPaused(ctx, world, variant);
 }
 
 let last = performance.now();
@@ -115,10 +144,13 @@ function frame(now) {
     if (world.over && world.freezeT <= 0) {
       game.best = Math.max(game.best, world.score.value);
       world.score.best = game.best;
+      saveBest(game.best);
       world.grazeFlash = 0;
       world.player.grazeChain = 0;
       game.screen = 'over';
     }
+  } else if (game.screen === 'paused') {
+    // Frozen: the world does not step, the overlay holds the frame.
   } else if (game.screen === 'title') {
     // Title ambience: embers drift, wraiths wander, nobody plays. The flame never
     // burns out on the title screen — the idle keeper is not playing.
@@ -165,6 +197,7 @@ window.EMBER = {
       dashCooldown: Math.round(p.dashCooldown * 100) / 100,
       over: world.over,
       cause: world.deathCause,
+      best: game.best,
       time: Math.round(world.time * 10) / 10,
     };
   },

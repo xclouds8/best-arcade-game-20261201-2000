@@ -12,19 +12,23 @@ function check(name, ok, detail) {
 
 const world = createWorld(1);
 
-// cover: brave pilot, graze badge lit, wraith close, player lower third
+// cover: brave pilot, graze badge lit, wraith close, player lower third, full lives
 let r = stageShot('cover', world, 1);
 check('cover stages to play screen', r.screen === 'play', r.screen);
 check('cover: player lower third', world.player.y > 720 * 0.45, `y=${Math.round(world.player.y)}`);
 check('cover: wraith near player', Math.min(...world.wraiths.map((w) => Math.hypot(w.x - world.player.x, w.y - world.player.y))) < 130);
 check('cover: graze chain lit', world.player.grazeChain >= 1, `chain=${world.player.grazeChain}`);
 check('cover: score > 0', world.score.value > 0, `score=${world.score.value}`);
+check('cover: dense ember field', world.embers.length >= 20, `embers=${world.embers.length}`);
+check('cover: 4+ wraiths visible', world.wraiths.length >= 4, `wraiths=${world.wraiths.length}`);
+check('cover: dasher present', world.wraiths.some((w) => w.type === 'dasher'), world.wraiths.map((w) => w.type).join(','));
+check('cover: full 3 lives', world.player.lives === 3, `lives=${world.player.lives}`);
 
 // wave: dense late wave
 r = stageShot('wave', world, 1);
 check('wave stages to play screen', r.screen === 'play', r.screen);
 check('wave: wave >= 5', world.wave >= 5, `wave=${world.wave}`);
-check('wave: dense wraiths', world.wraiths.length >= 7, `wraiths=${world.wraiths.length}`);
+check('wave: dense wraiths', world.wraiths.length >= 9, `wraiths=${world.wraiths.length}`);
 check('wave: dasher or weaver present', world.wraiths.some((w) => w.type !== 'chaser'), world.wraiths.map((w) => w.type).join(','));
 
 // over: careless pilot dies with a cause
